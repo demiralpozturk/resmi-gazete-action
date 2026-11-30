@@ -48,7 +48,7 @@ inputs:
     required: false
     default: ''
   create-issue:
-    description: Open one GitHub issue per matching item in this repository. Items that already have an issue (open or closed) are skipped. Needs "permissions: issues: write".
+    description: 'Open one GitHub issue per matching item in this repository. Items that already have an issue (open or closed) are skipped. Needs "permissions: issues: write".'
     required: false
     default: 'false'
   issue-label:
