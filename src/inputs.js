@@ -5,7 +5,7 @@ import { parseList } from './text.js';
 export const MAX_LOOKBACK_DAYS = 90;
 
 /** Inputs whose values must be masked in logs. */
-export const SECRET_INPUTS = ['slack-webhook', 'discord-webhook', 'telegram-bot-token'];
+export const SECRET_INPUTS = ['slack-webhook', 'discord-webhook', 'telegram-bot-token', 'github-token'];
 
 export class ConfigError extends Error {
   constructor(message) {
@@ -94,5 +94,8 @@ export function readConfig(getInput, { now = new Date() } = {}) {
     discordWebhook: parseWebhook('discord-webhook', get('discord-webhook')),
     telegramBotToken,
     telegramChatId,
+    createIssue: parseBoolean('create-issue', get('create-issue'), false),
+    issueLabel: get('issue-label'),
+    githubToken: get('github-token'),
   };
 }

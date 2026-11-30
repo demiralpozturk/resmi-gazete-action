@@ -47,8 +47,20 @@ inputs:
     description: Telegram chat, group or channel id (e.g. -1001234567890 or @mychannel).
     required: false
     default: ''
+  create-issue:
+    description: Open one GitHub issue per matching item in this repository. Items that already have an issue (open or closed) are skipped. Needs "permissions: issues: write".
+    required: false
+    default: 'false'
+  issue-label:
+    description: Label added to created issues and used to find existing ones for de-duplication. Created if missing.
+    required: false
+    default: resmi-gazete
+  github-token:
+    description: Token used to create issues.
+    required: false
+    default: ${{ github.token }}
   max-items:
-    description: Maximum number of items per run in chat messages (1-500). Outputs and the job summary always contain every match.
+    description: Maximum number of items per run in chat messages and of new issues (1-500). Outputs and the job summary always contain every match.
     required: false
     default: '50'
   fail-if-none:
@@ -71,6 +83,8 @@ outputs:
     description: Matching items as a JSON array (fields as published in the open data, plus "match" with the hit keywords and categories).
   markdown:
     description: Markdown summary of the matching items.
+  issues:
+    description: Issues opened in this run as a JSON array of {id, number, url}.
 
 runs:
   using: node24

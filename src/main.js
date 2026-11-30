@@ -4,7 +4,8 @@ import { formatDisplayDate } from './dates.js';
 import { toMarkdown } from './format.js';
 import { ConfigError, readConfig, SECRET_INPUTS } from './inputs.js';
 import { filterItems } from './match.js';
-import { notifyAll } from './notify.js';
+import { createIssues } from './issues.js';
+import { notifyAll, redact } from './notify.js';
 
 function runUrl(env = process.env) {
   const { GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_RUN_ID } = env;
@@ -114,6 +115,27 @@ export async function run() {
     } else if (hasChatTarget) {
       core.info('Nothing matched; no notifications sent.');
     }
+
+    let issues = [];
+    if (config.createIssue && result.items.length > 0) {
+      try {
+        const out = await createIssues(result.items, {
+          repo: process.env.GITHUB_REPOSITORY,
+          apiUrl: process.env.GITHUB_API_URL || 'https://api.github.com',
+          token: config.githubToken,
+          label: config.issueLabel,
+          maxItems: config.maxItems,
+          language: config.language,
+          log: core.info,
+        });
+        issues = out.created;
+        core.info(`Issues: ${out.created.length} opened, ${out.skipped.length} already existed.`);
+        if (out.capped > 0) core.warning(`${out.capped} more item(s) were not opened as issues because of max-items.`);
+      } catch (err) {
+        problems.push(`GitHub issues: ${redact(err?.message ?? err, [config.githubToken])}`);
+      }
+    }
+    core.setOutput('issues', JSON.stringify(issues));
 
     if (config.failIfNone && result.items.length === 0) {
       problems.push('No matching items found (fail-if-none is true).');

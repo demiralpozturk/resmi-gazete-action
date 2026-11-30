@@ -15,6 +15,16 @@ const LABELS = {
     unofficial: 'Gayriresmî bildirim; Cumhurbaşkanlığı veya Resmî Gazete ile bağlantısı yoktur.',
     unofficialShort: 'Gayriresmî bildirim · resmi-gazete-action',
     more: (n) => `…ve ${n} madde daha (tümü iş akışı özetinde)`,
+    field: {
+      institution: 'Kurum',
+      type: 'Tür',
+      date: 'Tarih',
+      issue: 'Sayı',
+      section: 'Bölüm',
+      categories: 'Kategoriler',
+      matched: 'Eşleşen',
+    },
+    open: (format) => `Resmî metni aç${format ? ` (${format.toUpperCase()})` : ''}`,
   },
   en: {
     title: 'Resmî Gazete',
@@ -30,6 +40,16 @@ const LABELS = {
     unofficial: 'Unofficial notification; not affiliated with the Presidency of the Republic of Türkiye or the Resmî Gazete.',
     unofficialShort: 'Unofficial notification · resmi-gazete-action',
     more: (n) => `…and ${n} more (see the workflow run summary)`,
+    field: {
+      institution: 'Institution',
+      type: 'Type',
+      date: 'Date',
+      issue: 'Issue',
+      section: 'Section',
+      categories: 'Categories',
+      matched: 'Matched',
+    },
+    open: (format) => `Open the official text${format ? ` (${format.toUpperCase()})` : ''}`,
   },
 };
 
