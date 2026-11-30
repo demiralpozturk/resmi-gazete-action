@@ -1,0 +1,35 @@
+{
+  "name": "resmi-gazete-action",
+  "version": "1.0.0",
+  "description": "GitHub Action that notifies you when Turkey's Official Gazette (Resmî Gazete) publishes items matching your keywords or categories.",
+  "private": true,
+  "type": "module",
+  "main": "dist/index.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test",
+    "build": "ncc build src/index.js -o dist --license licenses.txt",
+    "all": "npm test && npm run build"
+  },
+  "keywords": [
+    "github-action",
+    "resmi-gazete",
+    "turkey",
+    "notifications",
+    "open-data"
+  ],
+  "author": "Demiralp Öztürk (https://github.com/demiralpozturk)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/demiralpozturk/resmi-gazete-action.git"
+  },
+  "dependencies": {
+    "@actions/core": "^3.0.1"
+  },
+  "devDependencies": {
+    "@vercel/ncc": "^0.45.0"
+  }
+}
