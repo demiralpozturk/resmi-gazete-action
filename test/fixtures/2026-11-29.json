@@ -1,0 +1,97 @@
+{
+ "tarih": "2026-11-29",
+ "sayilar": [
+  {
+   "sayi": 33445,
+   "mukerrer": 0,
+   "baslik": "29 Kasım 2026 Tarihli ve 33445 Sayılı Resmî Gazete",
+   "pdf": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261129.pdf",
+   "fihrist": "https://www.resmigazete.gov.tr/fihrist?tarih=2026-11-29",
+   "madde_sayisi": 5
+  }
+ ],
+ "madde_sayisi": 5,
+ "maddeler": [
+  {
+   "id": "20261129-1",
+   "tarih": "2026-11-29",
+   "sayi": 33445,
+   "mukerrer": 0,
+   "bolum": "YÜRÜTME VE İDARE BÖLÜMÜ",
+   "tur": "YÖNETMELİK",
+   "tur_kisa": "Yönetmelik",
+   "baslik": "Mersin Büyükşehir Belediyesi İmar Yönetmeliği",
+   "kurum": "Mersin Büyükşehir Belediyesi",
+   "url": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261129-1.htm",
+   "bicim": "htm",
+   "sira": 1,
+   "kategoriler": [
+    "imar"
+   ]
+  },
+  {
+   "id": "ilan-20261129-2",
+   "tarih": "2026-11-29",
+   "sayi": 33445,
+   "mukerrer": 0,
+   "bolum": "İLÂN BÖLÜMÜ",
+   "tur": null,
+   "tur_kisa": "İlan",
+   "baslik": "Yargı İlânları",
+   "kurum": null,
+   "url": "https://www.resmigazete.gov.tr/ilanlar/eskiilanlar/2026/11/20261129-2.htm",
+   "bicim": "htm",
+   "sira": 2,
+   "kategoriler": []
+  },
+  {
+   "id": "ilan-20261129-3",
+   "tarih": "2026-11-29",
+   "sayi": 33445,
+   "mukerrer": 0,
+   "bolum": "İLÂN BÖLÜMÜ",
+   "tur": null,
+   "tur_kisa": "İlan",
+   "baslik": "Artırma, Eksiltme ve İhale İlânları",
+   "kurum": null,
+   "url": "https://www.resmigazete.gov.tr/ilanlar/eskiilanlar/2026/11/20261129-3.htm",
+   "bicim": "htm",
+   "sira": 3,
+   "kategoriler": [
+    "ihale"
+   ]
+  },
+  {
+   "id": "ilan-20261129-4",
+   "tarih": "2026-11-29",
+   "sayi": 33445,
+   "mukerrer": 0,
+   "bolum": "İLÂN BÖLÜMÜ",
+   "tur": null,
+   "tur_kisa": "İlan",
+   "baslik": "Çeşitli İlânlar",
+   "kurum": null,
+   "url": "https://www.resmigazete.gov.tr/ilanlar/eskiilanlar/2026/11/20261129-4.htm",
+   "bicim": "htm",
+   "sira": 4,
+   "kategoriler": []
+  },
+  {
+   "id": "ilan-20261129-5",
+   "tarih": "2026-11-29",
+   "sayi": 33445,
+   "mukerrer": 0,
+   "bolum": "İLÂN BÖLÜMÜ",
+   "tur": null,
+   "tur_kisa": "İlan",
+   "baslik": "T.C. Merkez Bankasınca Belirlenen Devlet İç Borçlanma Senetlerinin Günlük Değerleri",
+   "kurum": null,
+   "url": "https://www.resmigazete.gov.tr/ilanlar/eskiilanlar/2026/11/20261129-5.htm",
+   "bicim": "htm",
+   "sira": 5,
+   "kategoriler": [
+    "finans"
+   ]
+  }
+ ]
+}

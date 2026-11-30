@@ -1,0 +1,73 @@
+{
+ "tarih": "2026-11-28",
+ "sayilar": [
+  {
+   "sayi": 33444,
+   "mukerrer": 0,
+   "baslik": "28 Kasım 2026 Tarihli ve 33444 Sayılı Resmî Gazete",
+   "pdf": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261128.pdf",
+   "madde_sayisi": 2
+  },
+  {
+   "sayi": 33444,
+   "mukerrer": 1,
+   "baslik": "28 Kasım 2026 Tarihli ve 33444 Sayılı Resmî Gazete (1. Mükerrer)",
+   "pdf": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261128-m1.pdf",
+   "madde_sayisi": 1
+  }
+ ],
+ "madde_sayisi": 3,
+ "maddeler": [
+  {
+   "tarih": "2026-11-28",
+   "sayi": 33444,
+   "bolum": "YÜRÜTME VE İDARE BÖLÜMÜ",
+   "bicim": "htm",
+   "id": "20261128-1",
+   "mukerrer": 0,
+   "tur": "YÖNETMELİKLER",
+   "tur_kisa": "Yönetmelik",
+   "baslik": "Gümrük Yönetmeliğinde Değişiklik Yapılmasına Dair Yönetmelik",
+   "kurum": "Ticaret Bakanlığı",
+   "url": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261128-1.htm",
+   "sira": 1,
+   "kategoriler": [
+    "gumruk"
+   ]
+  },
+  {
+   "tarih": "2026-11-28",
+   "sayi": 33444,
+   "bolum": "YÜRÜTME VE İDARE BÖLÜMÜ",
+   "bicim": "htm",
+   "id": "20261128-2",
+   "mukerrer": 0,
+   "tur": "YÖNETMELİKLER",
+   "tur_kisa": "Yönetmelik",
+   "baslik": "Işık Üniversitesi Lisansüstü Eğitim ve Öğretim Yönetmeliği",
+   "kurum": "Işık Üniversitesi",
+   "url": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261128-2.htm",
+   "sira": 2,
+   "kategoriler": [
+    "egitim"
+   ]
+  },
+  {
+   "tarih": "2026-11-28",
+   "sayi": 33444,
+   "bolum": "YÜRÜTME VE İDARE BÖLÜMÜ",
+   "bicim": "pdf",
+   "id": "20261128M1-1",
+   "mukerrer": 1,
+   "tur": "CUMHURBAŞKANI KARARLARI",
+   "tur_kisa": "Karar",
+   "baslik": "İTHALAT REJİMİ KARARINA EK KARAR [No: 2026/1]",
+   "kurum": null,
+   "url": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261128M1-1.pdf",
+   "sira": 1,
+   "kategoriler": [
+    "dis-ticaret"
+   ]
+  }
+ ]
+}

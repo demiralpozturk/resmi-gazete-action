@@ -1,0 +1,57 @@
+name: Resmi Gazete Alerts
+description: Get notified when Turkey's Official Gazette (Resmî Gazete) publishes items matching your keywords or categories. Unofficial.
+author: Demiralp Öztürk
+
+branding:
+  icon: bell
+  color: red
+
+inputs:
+  keywords:
+    description: Comma or newline separated keywords. Matched case-insensitively (Turkish-aware, İ/ı included) against the title, institution and type of each item.
+    required: false
+    default: ''
+  categories:
+    description: Comma or newline separated category slugs from data/kategoriler.json (e.g. gumruk, dis-ticaret, vergi). Category names such as "Gümrük" also work.
+    required: false
+    default: ''
+  match-mode:
+    description: 'How keywords and categories combine when both are set: "any" (an item matches a keyword OR a category) or "all" (a keyword AND a category).'
+    required: false
+    default: any
+  diacritics:
+    description: '"ignore" lets "gumruk" match "Gümrük"; "strict" keeps Turkish letters distinct (matching stays case-insensitive).'
+    required: false
+    default: ignore
+  date:
+    description: Gazette date as YYYY-MM-DD, "today" (Europe/Istanbul) or "latest" (the most recent published day).
+    required: false
+    default: today
+  lookback-days:
+    description: Also include this many days before "date" (0-90).
+    required: false
+    default: '0'
+  fail-if-none:
+    description: Fail the step when nothing matches.
+    required: false
+    default: 'false'
+  language:
+    description: Language of the summary and messages, "tr" or "en".
+    required: false
+    default: tr
+  base-url:
+    description: Base URL of the open data. Defaults to the public resmi-gazete-takip site; change it only if you host a fork.
+    required: false
+    default: https://demiralpozturk.github.io/resmi-gazete-takip/
+
+outputs:
+  count:
+    description: Number of matching items.
+  items:
+    description: Matching items as a JSON array (fields as published in the open data, plus "match" with the hit keywords and categories).
+  markdown:
+    description: Markdown summary of the matching items.
+
+runs:
+  using: node24
+  main: dist/index.js

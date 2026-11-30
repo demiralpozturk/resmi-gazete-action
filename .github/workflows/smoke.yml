@@ -1,0 +1,53 @@
+name: Smoke test (live data)
+
+# Runs the action itself against the live open data, without notification
+# targets. It only checks that the action runs end to end.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 5 * * *" # 08:00 Europe/Istanbul (UTC+3)
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Run against today's gazette
+        id: today
+        uses: ./
+        with:
+          keywords: |
+            yönetmelik
+            tebliğ
+            karar
+          fail-if-none: false
+
+      - name: Run against the latest published day with a category filter
+        id: latest
+        uses: ./
+        with:
+          date: latest
+          lookback-days: 2
+          categories: gumruk, dis-ticaret, finans
+          language: en
+          fail-if-none: false
+
+      - name: Check outputs
+        env:
+          TODAY_COUNT: ${{ steps.today.outputs.count }}
+          LATEST_COUNT: ${{ steps.latest.outputs.count }}
+          LATEST_ITEMS: ${{ steps.latest.outputs.items }}
+        run: |
+          echo "today: $TODAY_COUNT matching items"
+          echo "latest: $LATEST_COUNT matching items"
+          test -n "$TODAY_COUNT"
+          test -n "$LATEST_COUNT"
+          echo "$LATEST_ITEMS" | jq -e 'type == "array"' > /dev/null
+          echo "$LATEST_ITEMS" | jq -r '.[:2][] | "- \(.baslik) <\(.url)>"'

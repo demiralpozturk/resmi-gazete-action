@@ -1,0 +1,102 @@
+import * as core from '@actions/core';
+import { loadCategories, loadItems, resolveCategories } from './data.js';
+import { formatDisplayDate } from './dates.js';
+import { toMarkdown } from './format.js';
+import { ConfigError, readConfig } from './inputs.js';
+import { filterItems } from './match.js';
+
+/**
+ * Loads the requested days and returns the matching items:
+ * { endDate, startDate, days, total, items, keywords, categories }
+ */
+export async function findMatches(config, { http = {}, log = () => {}, warn = () => {} } = {}) {
+  let categories = [];
+  if (config.categories.length) {
+    let catalog = null;
+    try {
+      catalog = await loadCategories({ baseUrl: config.baseUrl, http });
+    } catch (err) {
+      warn(`Could not load the category list (${err.message}); using the categories as given.`);
+    }
+    if (catalog) {
+      const { slugs, unknown } = resolveCategories(config.categories, catalog);
+      if (unknown.length) {
+        const valid = catalog.map((c) => c.kod).join(', ');
+        throw new ConfigError(`Unknown category: ${unknown.join(', ')}. Valid categories: ${valid}.`);
+      }
+      categories = slugs;
+    } else {
+      categories = config.categories.map((c) => c.toLowerCase());
+    }
+  }
+
+  const loaded = await loadItems({
+    baseUrl: config.baseUrl,
+    date: config.date,
+    lookbackDays: config.lookbackDays,
+    http,
+  });
+  for (const day of loaded.days) {
+    if (day.found) {
+      const issues = day.issues.map((s) => (s.mukerrer ? `${s.sayi} (mükerrer ${s.mukerrer})` : s.sayi)).join(', ');
+      log(`${day.date}: ${day.items.length} items${issues ? ` in issue ${issues}` : ''}`);
+    } else {
+      log(`${day.date}: no data published (yet)`);
+    }
+  }
+
+  const items = filterItems(loaded.items, {
+    keywords: config.keywords,
+    categories,
+    matchMode: config.matchMode,
+    diacritics: config.diacritics,
+  });
+
+  return {
+    endDate: loaded.endDate,
+    startDate: loaded.startDate,
+    days: loaded.days,
+    total: loaded.items.length,
+    items,
+    keywords: config.keywords,
+    categories,
+  };
+}
+
+async function writeJobSummary(markdown) {
+  if (!process.env.GITHUB_STEP_SUMMARY) return;
+  try {
+    await core.summary.addRaw(markdown, true).write();
+  } catch (err) {
+    core.warning(`Could not write the job summary: ${err.message}`);
+  }
+}
+
+export async function run() {
+  try {
+    const config = readConfig((name) => core.getInput(name));
+    const result = await findMatches(config, { log: core.info, warn: core.warning });
+
+    if (result.days.every((d) => !d.found)) {
+      core.warning(
+        `No gazette data found for ${formatDisplayDate(result.endDate)}. ` +
+          'The open data is usually updated around 07:15 Europe/Istanbul.',
+      );
+    }
+
+    const markdown = toMarkdown(result, { language: config.language, baseUrl: config.baseUrl });
+    core.setOutput('count', String(result.items.length));
+    core.setOutput('items', JSON.stringify(result.items));
+    core.setOutput('markdown', markdown);
+    await writeJobSummary(markdown);
+
+    core.info(`Matched ${result.items.length} of ${result.total} items.`);
+    for (const item of result.items) core.info(`- ${item.baslik} <${item.url}>`);
+
+    if (config.failIfNone && result.items.length === 0) {
+      core.setFailed('No matching items found (fail-if-none is true).');
+    }
+  } catch (err) {
+    core.setFailed(err instanceof Error ? err.message : String(err));
+  }
+}
