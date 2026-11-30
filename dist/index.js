@@ -31310,7 +31310,7 @@ function exportVariable(name, val) {
  * ```
  */
 function core_setSecret(secret) {
-    issueCommand('add-mask', {}, secret);
+    command_issueCommand('add-mask', {}, secret);
 }
 /**
  * Prepends inputPath to the PATH (for this action and future actions)
@@ -31877,6 +31877,8 @@ const LABELS = {
     missing: (dates) => `Henüz veri yok: ${dates}`,
     source: 'Kaynak',
     unofficial: 'Gayriresmî bildirim; Cumhurbaşkanlığı veya Resmî Gazete ile bağlantısı yoktur.',
+    unofficialShort: 'Gayriresmî bildirim · resmi-gazete-action',
+    more: (n) => `…ve ${n} madde daha (tümü iş akışı özetinde)`,
   },
   en: {
     title: 'Resmî Gazete',
@@ -31890,6 +31892,8 @@ const LABELS = {
     missing: (dates) => `No data yet for: ${dates}`,
     source: 'Source',
     unofficial: 'Unofficial notification; not affiliated with the Presidency of the Republic of Türkiye or the Resmî Gazete.',
+    unofficialShort: 'Unofficial notification · resmi-gazete-action',
+    more: (n) => `…and ${n} more (see the workflow run summary)`,
   },
 };
 
@@ -31975,6 +31979,9 @@ function toMarkdown(result, { language = 'tr', baseUrl } = {}) {
 
 const MAX_LOOKBACK_DAYS = 90;
 
+/** Inputs whose values must be masked in logs. */
+const SECRET_INPUTS = ['slack-webhook', 'discord-webhook', 'telegram-bot-token'];
+
 class ConfigError extends Error {
   constructor(message) {
     super(message);
@@ -31996,6 +32003,19 @@ function parseInteger(name, value, fallback, min, max) {
   const n = Number(value);
   if (n < min || n > max) throw new ConfigError(`Input "${name}" must be between ${min} and ${max}.`);
   return n;
+}
+
+/** Validates a webhook URL without ever echoing its value. */
+function parseWebhook(name, value) {
+  if (value === '') return '';
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new ConfigError(`Input "${name}" is not a valid URL.`);
+  }
+  if (url.protocol !== 'https:') throw new ConfigError(`Input "${name}" must be an https URL.`);
+  return value;
 }
 
 function parseChoice(name, value, choices) {
@@ -32025,6 +32045,15 @@ function readConfig(getInput, { now = new Date() } = {}) {
     throw new ConfigError('Input "base-url" must be an http(s) URL.');
   }
 
+  const telegramBotToken = get('telegram-bot-token');
+  const telegramChatId = get('telegram-chat-id');
+  if (Boolean(telegramBotToken) !== Boolean(telegramChatId)) {
+    throw new ConfigError('Inputs "telegram-bot-token" and "telegram-chat-id" must be set together.');
+  }
+  if (telegramBotToken && !/^\d+:[\w-]+$/.test(telegramBotToken)) {
+    throw new ConfigError('Input "telegram-bot-token" does not look like a bot token (123456:ABC...).');
+  }
+
   return {
     keywords: parseList(get('keywords')),
     categories: parseList(get('categories')),
@@ -32035,6 +32064,11 @@ function readConfig(getInput, { now = new Date() } = {}) {
     failIfNone: parseBoolean('fail-if-none', get('fail-if-none'), false),
     language: parseChoice('language', get('language'), ['tr', 'en']),
     baseUrl,
+    maxItems: parseInteger('max-items', get('max-items'), 50, 1, 500),
+    slackWebhook: parseWebhook('slack-webhook', get('slack-webhook')),
+    discordWebhook: parseWebhook('discord-webhook', get('discord-webhook')),
+    telegramBotToken,
+    telegramChatId,
   };
 }
 
@@ -32094,6 +32128,217 @@ function filterItems(items, options) {
   return out;
 }
 
+;// CONCATENATED MODULE: ./src/chat.js
+
+
+const MAX_TITLE_LENGTH = 600;
+
+const escapeHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** Per-platform syntax and message size limits. */
+const DIALECTS = {
+  slack: {
+    limit: 3500,
+    escape: (s) => escapeHtml(s),
+    bold: (s) => `*${s}*`,
+    link: (text, url) => `<${url}|${text.replace(/\|/g, '¦')}>`,
+  },
+  discord: {
+    limit: 1900,
+    escape: (s) => String(s).replace(/([\\*_~`|[\]<>#])/g, '\\$1'),
+    bold: (s) => `**${s}**`,
+    // <url> keeps Discord from rendering a large embed for every link.
+    link: (text, url) => `[${text}](<${url}>)`,
+  },
+  telegram: {
+    limit: 3800,
+    escape: (s) => escapeHtml(s),
+    bold: (s) => `<b>${s}</b>`,
+    link: (text, url) => `<a href="${escapeHtml(url).replace(/"/g, '&quot;')}">${text}</a>`,
+  },
+};
+
+function truncate(text, max) {
+  const s = String(text ?? '');
+  return s.length > max ? `${s.slice(0, max - 1)}…` : s;
+}
+
+/** Splits blocks into messages no longer than `limit` characters. */
+function chunkBlocks(blocks, limit, separator = '\n\n') {
+  const chunks = [];
+  let current = '';
+  for (const block of blocks) {
+    const piece = block.length > limit ? `${block.slice(0, limit - 1)}…` : block;
+    if (!current) current = piece;
+    else if (current.length + separator.length + piece.length <= limit) current += separator + piece;
+    else {
+      chunks.push(current);
+      current = piece;
+    }
+  }
+  if (current) chunks.push(current);
+  return chunks;
+}
+
+/**
+ * Builds the chat messages for one platform. Returns an array of strings,
+ * each within the platform's size limit.
+ */
+function chatMessages(result, platform, { language = 'tr', maxItems = 50, runUrl } = {}) {
+  const d = DIALECTS[platform];
+  if (!d) throw new Error(`Unknown platform: ${platform}`);
+  const L = labels(language);
+
+  const blocks = [`${d.bold(d.escape(headline(result, language)))}\n${d.escape(filterLine(result, language))}`];
+  for (const item of result.items.slice(0, maxItems)) {
+    const title = d.escape(truncate(item.baslik, MAX_TITLE_LENGTH));
+    const url = safeUrl(item.url);
+    blocks.push(`${d.bold(url ? d.link(title, url) : title)}\n${d.escape(itemMeta(item, language))}`);
+  }
+
+  const rest = result.items.length - maxItems;
+  const footer = [];
+  if (rest > 0) {
+    const more = d.escape(L.more(rest));
+    footer.push(runUrl ? d.link(more, runUrl) : more);
+  }
+  footer.push(d.escape(L.unofficialShort));
+  blocks.push(footer.join('\n'));
+
+  return chunkBlocks(blocks, d.limit);
+}
+
+;// CONCATENATED MODULE: ./src/notify.js
+
+
+
+const MESSAGE_DELAY_MS = 1000;
+const TELEGRAM_API = 'https://api.telegram.org';
+
+const notify_defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Replaces every occurrence of the given secrets with "***". */
+function redact(text, secrets = []) {
+  let out = String(text ?? '');
+  for (const secret of secrets) {
+    if (secret && secret.length >= 4) out = out.split(secret).join('***');
+  }
+  return out;
+}
+
+async function errorDetail(response) {
+  try {
+    const text = (await response.text()).trim();
+    if (!text) return '';
+    try {
+      const json = JSON.parse(text);
+      const message = json.description ?? json.message ?? json.error;
+      if (message) return `: ${String(message).slice(0, 200)}`;
+    } catch {
+      // Not JSON.
+    }
+    return `: ${text.slice(0, 200)}`;
+  } catch {
+    return '';
+  }
+}
+
+async function postJson(url, payload, label, http) {
+  const response = await fetchWithRetry(
+    url,
+    {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'user-agent': 'resmi-gazete-action' },
+      body: JSON.stringify(payload),
+    },
+    { ...http, label },
+  );
+  if (!response.ok) {
+    throw new HttpError(`${label} failed with HTTP ${response.status}${await errorDetail(response)}`, {
+      status: response.status,
+    });
+  }
+  return response;
+}
+
+async function sendAll(messages, sendOne, http) {
+  const sleep = http.sleep ?? notify_defaultSleep;
+  for (let i = 0; i < messages.length; i += 1) {
+    if (i > 0) await sleep(http.messageDelayMs ?? MESSAGE_DELAY_MS);
+    await sendOne(messages[i]);
+  }
+}
+
+function sendSlack(webhookUrl, messages, http = {}) {
+  return sendAll(
+    messages,
+    (text) => postJson(webhookUrl, { text, unfurl_links: false, unfurl_media: false }, 'Slack webhook', http),
+    http,
+  );
+}
+
+function sendDiscord(webhookUrl, messages, http = {}) {
+  return sendAll(
+    messages,
+    (content) => postJson(webhookUrl, { content, allowed_mentions: { parse: [] } }, 'Discord webhook', http),
+    http,
+  );
+}
+
+function sendTelegram(botToken, chatId, messages, http = {}) {
+  const url = `${TELEGRAM_API}/bot${botToken}/sendMessage`;
+  return sendAll(
+    messages,
+    async (text) => {
+      const response = await postJson(
+        url,
+        { chat_id: chatId, text, parse_mode: 'HTML', link_preview_options: { is_disabled: true } },
+        'Telegram sendMessage',
+        http,
+      );
+      const body = await response.json().catch(() => null);
+      if (!body?.ok) {
+        throw new Error(`Telegram sendMessage failed: ${body?.description ?? 'unexpected response'}`);
+      }
+    },
+    http,
+  );
+}
+
+/**
+ * Sends the matches to every configured target. Never throws; returns
+ * { sent: [{ target, messages }], failed: [{ target, error }] } with
+ * secrets redacted from error messages.
+ */
+async function notifyAll(result, config, { http = {}, runUrl, log = () => {} } = {}) {
+  const options = { language: config.language, maxItems: config.maxItems, runUrl };
+  const targets = [];
+  if (config.slackWebhook) {
+    targets.push(['Slack', 'slack', (m) => sendSlack(config.slackWebhook, m, http)]);
+  }
+  if (config.discordWebhook) {
+    targets.push(['Discord', 'discord', (m) => sendDiscord(config.discordWebhook, m, http)]);
+  }
+  if (config.telegramBotToken && config.telegramChatId) {
+    targets.push(['Telegram', 'telegram', (m) => sendTelegram(config.telegramBotToken, config.telegramChatId, m, http)]);
+  }
+
+  const secrets = [config.slackWebhook, config.discordWebhook, config.telegramBotToken];
+  const sent = [];
+  const failed = [];
+  for (const [target, platform, send] of targets) {
+    try {
+      const messages = chatMessages(result, platform, options);
+      await send(messages);
+      sent.push({ target, messages: messages.length });
+      log(`${target}: sent ${messages.length} message(s).`);
+    } catch (err) {
+      failed.push({ target, error: redact(err?.message ?? err, secrets) });
+    }
+  }
+  return { sent, failed };
+}
+
 ;// CONCATENATED MODULE: ./src/main.js
 
 
@@ -32101,6 +32346,13 @@ function filterItems(items, options) {
 
 
 
+
+
+function runUrl(env = process.env) {
+  const { GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_RUN_ID } = env;
+  if (!GITHUB_SERVER_URL || !GITHUB_REPOSITORY || !GITHUB_RUN_ID) return undefined;
+  return `${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}`;
+}
 
 /**
  * Loads the requested days and returns the matching items:
@@ -32171,6 +32423,12 @@ async function writeJobSummary(markdown) {
 
 async function run() {
   try {
+    // Mask secrets before anything else can log them.
+    for (const name of SECRET_INPUTS) {
+      const value = getInput(name).trim();
+      if (value) core_setSecret(value);
+    }
+
     const config = readConfig((name) => getInput(name));
     const result = await findMatches(config, { log: info, warn: warning });
 
@@ -32190,9 +32448,19 @@ async function run() {
     info(`Matched ${result.items.length} of ${result.total} items.`);
     for (const item of result.items) info(`- ${item.baslik} <${item.url}>`);
 
-    if (config.failIfNone && result.items.length === 0) {
-      setFailed('No matching items found (fail-if-none is true).');
+    const problems = [];
+    const hasChatTarget = Boolean(config.slackWebhook || config.discordWebhook || config.telegramBotToken);
+    if (hasChatTarget && result.items.length > 0) {
+      const { failed } = await notifyAll(result, config, { runUrl: runUrl(), log: info });
+      for (const f of failed) problems.push(`${f.target}: ${f.error}`);
+    } else if (hasChatTarget) {
+      info('Nothing matched; no notifications sent.');
     }
+
+    if (config.failIfNone && result.items.length === 0) {
+      problems.push('No matching items found (fail-if-none is true).');
+    }
+    if (problems.length) setFailed(problems.join('\n'));
   } catch (err) {
     setFailed(err instanceof Error ? err.message : String(err));
   }

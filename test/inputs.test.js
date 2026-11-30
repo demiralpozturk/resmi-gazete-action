@@ -52,4 +52,35 @@ describe('readConfig', () => {
     assert.throws(() => readConfig(from({ 'match-mode': 'some' })), /any, all/);
     assert.throws(() => readConfig(from({ 'base-url': 'file:///etc' })), /base-url/);
   });
+
+  it('reads notification targets', () => {
+    const c = readConfig(
+      from({
+        'slack-webhook': 'https://hooks.slack.com/services/T/B/X',
+        'telegram-bot-token': '123456:AbC-dEf_123',
+        'telegram-chat-id': '@kanal',
+        'max-items': '10',
+      }),
+      { now: NOW },
+    );
+    assert.equal(c.slackWebhook, 'https://hooks.slack.com/services/T/B/X');
+    assert.equal(c.discordWebhook, '');
+    assert.equal(c.telegramChatId, '@kanal');
+    assert.equal(c.maxItems, 10);
+  });
+
+  it('validates notification targets without echoing secret values', () => {
+    const secret = 'http://hooks.slack.com/services/T/B/SECRETVALUE';
+    assert.throws(
+      () => readConfig(from({ 'slack-webhook': secret })),
+      (err) => /must be an https URL/.test(err.message) && !err.message.includes('SECRETVALUE'),
+    );
+    assert.throws(() => readConfig(from({ 'discord-webhook': 'not a url' })), /not a valid URL/);
+    assert.throws(() => readConfig(from({ 'telegram-bot-token': '123456:abc' })), /must be set together/);
+    assert.throws(() => readConfig(from({ 'telegram-chat-id': '1' })), /must be set together/);
+    assert.throws(
+      () => readConfig(from({ 'telegram-bot-token': 'nope', 'telegram-chat-id': '1' })),
+      (err) => /does not look like a bot token/.test(err.message) && !err.message.includes('nope'),
+    );
+  });
 });

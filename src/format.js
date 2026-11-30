@@ -13,6 +13,8 @@ const LABELS = {
     missing: (dates) => `Henüz veri yok: ${dates}`,
     source: 'Kaynak',
     unofficial: 'Gayriresmî bildirim; Cumhurbaşkanlığı veya Resmî Gazete ile bağlantısı yoktur.',
+    unofficialShort: 'Gayriresmî bildirim · resmi-gazete-action',
+    more: (n) => `…ve ${n} madde daha (tümü iş akışı özetinde)`,
   },
   en: {
     title: 'Resmî Gazete',
@@ -26,6 +28,8 @@ const LABELS = {
     missing: (dates) => `No data yet for: ${dates}`,
     source: 'Source',
     unofficial: 'Unofficial notification; not affiliated with the Presidency of the Republic of Türkiye or the Resmî Gazete.',
+    unofficialShort: 'Unofficial notification · resmi-gazete-action',
+    more: (n) => `…and ${n} more (see the workflow run summary)`,
   },
 };
 
