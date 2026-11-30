@@ -69,6 +69,15 @@ describe('readConfig', () => {
     assert.equal(c.maxItems, 10);
   });
 
+  it('reads issue options', () => {
+    const c = readConfig(from({ 'create-issue': 'true', 'issue-label': 'gazete', 'github-token': 't' }), { now: NOW });
+    assert.equal(c.createIssue, true);
+    assert.equal(c.issueLabel, 'gazete');
+    assert.equal(c.githubToken, 't');
+    assert.equal(readConfig(from({}), { now: NOW }).createIssue, false);
+    assert.throws(() => readConfig(from({ 'create-issue': 'yes please' })), /create-issue/);
+  });
+
   it('validates notification targets without echoing secret values', () => {
     const secret = 'http://hooks.slack.com/services/T/B/SECRETVALUE';
     assert.throws(
