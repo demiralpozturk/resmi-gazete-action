@@ -31,6 +31,26 @@ inputs:
     description: Also include this many days before "date" (0-90).
     required: false
     default: '0'
+  slack-webhook:
+    description: Slack incoming webhook URL. Pass it from a secret.
+    required: false
+    default: ''
+  discord-webhook:
+    description: Discord webhook URL. Pass it from a secret.
+    required: false
+    default: ''
+  telegram-bot-token:
+    description: Telegram bot token (from @BotFather). Pass it from a secret. Requires telegram-chat-id.
+    required: false
+    default: ''
+  telegram-chat-id:
+    description: Telegram chat, group or channel id (e.g. -1001234567890 or @mychannel).
+    required: false
+    default: ''
+  max-items:
+    description: Maximum number of items per run in chat messages (1-500). Outputs and the job summary always contain every match.
+    required: false
+    default: '50'
   fail-if-none:
     description: Fail the step when nothing matches.
     required: false

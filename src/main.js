@@ -2,8 +2,15 @@ import * as core from '@actions/core';
 import { loadCategories, loadItems, resolveCategories } from './data.js';
 import { formatDisplayDate } from './dates.js';
 import { toMarkdown } from './format.js';
-import { ConfigError, readConfig } from './inputs.js';
+import { ConfigError, readConfig, SECRET_INPUTS } from './inputs.js';
 import { filterItems } from './match.js';
+import { notifyAll } from './notify.js';
+
+function runUrl(env = process.env) {
+  const { GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_RUN_ID } = env;
+  if (!GITHUB_SERVER_URL || !GITHUB_REPOSITORY || !GITHUB_RUN_ID) return undefined;
+  return `${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}`;
+}
 
 /**
  * Loads the requested days and returns the matching items:
@@ -74,6 +81,12 @@ async function writeJobSummary(markdown) {
 
 export async function run() {
   try {
+    // Mask secrets before anything else can log them.
+    for (const name of SECRET_INPUTS) {
+      const value = core.getInput(name).trim();
+      if (value) core.setSecret(value);
+    }
+
     const config = readConfig((name) => core.getInput(name));
     const result = await findMatches(config, { log: core.info, warn: core.warning });
 
@@ -93,9 +106,19 @@ export async function run() {
     core.info(`Matched ${result.items.length} of ${result.total} items.`);
     for (const item of result.items) core.info(`- ${item.baslik} <${item.url}>`);
 
-    if (config.failIfNone && result.items.length === 0) {
-      core.setFailed('No matching items found (fail-if-none is true).');
+    const problems = [];
+    const hasChatTarget = Boolean(config.slackWebhook || config.discordWebhook || config.telegramBotToken);
+    if (hasChatTarget && result.items.length > 0) {
+      const { failed } = await notifyAll(result, config, { runUrl: runUrl(), log: core.info });
+      for (const f of failed) problems.push(`${f.target}: ${f.error}`);
+    } else if (hasChatTarget) {
+      core.info('Nothing matched; no notifications sent.');
     }
+
+    if (config.failIfNone && result.items.length === 0) {
+      problems.push('No matching items found (fail-if-none is true).');
+    }
+    if (problems.length) core.setFailed(problems.join('\n'));
   } catch (err) {
     core.setFailed(err instanceof Error ? err.message : String(err));
   }

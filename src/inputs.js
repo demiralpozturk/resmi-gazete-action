@@ -4,6 +4,9 @@ import { parseList } from './text.js';
 
 export const MAX_LOOKBACK_DAYS = 90;
 
+/** Inputs whose values must be masked in logs. */
+export const SECRET_INPUTS = ['slack-webhook', 'discord-webhook', 'telegram-bot-token'];
+
 export class ConfigError extends Error {
   constructor(message) {
     super(message);
@@ -25,6 +28,19 @@ function parseInteger(name, value, fallback, min, max) {
   const n = Number(value);
   if (n < min || n > max) throw new ConfigError(`Input "${name}" must be between ${min} and ${max}.`);
   return n;
+}
+
+/** Validates a webhook URL without ever echoing its value. */
+function parseWebhook(name, value) {
+  if (value === '') return '';
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new ConfigError(`Input "${name}" is not a valid URL.`);
+  }
+  if (url.protocol !== 'https:') throw new ConfigError(`Input "${name}" must be an https URL.`);
+  return value;
 }
 
 function parseChoice(name, value, choices) {
@@ -54,6 +70,15 @@ export function readConfig(getInput, { now = new Date() } = {}) {
     throw new ConfigError('Input "base-url" must be an http(s) URL.');
   }
 
+  const telegramBotToken = get('telegram-bot-token');
+  const telegramChatId = get('telegram-chat-id');
+  if (Boolean(telegramBotToken) !== Boolean(telegramChatId)) {
+    throw new ConfigError('Inputs "telegram-bot-token" and "telegram-chat-id" must be set together.');
+  }
+  if (telegramBotToken && !/^\d+:[\w-]+$/.test(telegramBotToken)) {
+    throw new ConfigError('Input "telegram-bot-token" does not look like a bot token (123456:ABC...).');
+  }
+
   return {
     keywords: parseList(get('keywords')),
     categories: parseList(get('categories')),
@@ -64,5 +89,10 @@ export function readConfig(getInput, { now = new Date() } = {}) {
     failIfNone: parseBoolean('fail-if-none', get('fail-if-none'), false),
     language: parseChoice('language', get('language'), ['tr', 'en']),
     baseUrl,
+    maxItems: parseInteger('max-items', get('max-items'), 50, 1, 500),
+    slackWebhook: parseWebhook('slack-webhook', get('slack-webhook')),
+    discordWebhook: parseWebhook('discord-webhook', get('discord-webhook')),
+    telegramBotToken,
+    telegramChatId,
   };
 }

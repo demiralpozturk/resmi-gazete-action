@@ -25,7 +25,9 @@ export function mockFetch(routes = {}) {
     if (typeof route === 'function') return route(init);
     if (route === undefined) return new Response('not found', { status: 404 });
     if (route && typeof route === 'object' && 'status' in route) {
-      const body = typeof route.body === 'string' ? route.body : JSON.stringify(route.body ?? {});
+      const noBody = [204, 205, 304].includes(route.status);
+      const json = typeof route.body === 'string' ? route.body : JSON.stringify(route.body ?? {});
+      const body = noBody ? null : json;
       return new Response(body, { status: route.status, headers: route.headers });
     }
     return new Response(JSON.stringify(route), { status: 200, headers: { 'content-type': 'application/json' } });
